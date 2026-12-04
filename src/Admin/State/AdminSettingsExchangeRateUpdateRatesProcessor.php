@@ -4,6 +4,7 @@ namespace Webkul\BagistoApi\Admin\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Illuminate\Support\Facades\Event;
 use Webkul\BagistoApi\Admin\Helper\AdminAuthHelper;
 use Webkul\BagistoApi\Admin\Models\AdminSettingsExchangeRateUpdateRates;
 use Webkul\BagistoApi\Exception\AuthenticationException;
@@ -36,7 +37,11 @@ class AdminSettingsExchangeRateUpdateRatesProcessor implements ProcessorInterfac
         }
 
         try {
+            Event::dispatch('core.exchange_rate.update_rates.before');
+
             app($class)->updateRates();
+
+            Event::dispatch('core.exchange_rate.update_rates.after');
         } catch (\Throwable $exception) {
             report($exception);
 

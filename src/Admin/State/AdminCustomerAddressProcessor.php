@@ -18,12 +18,16 @@ use Webkul\BagistoApi\Exception\AuthenticationException;
 use Webkul\BagistoApi\Exception\AuthorizationException;
 use Webkul\BagistoApi\Exception\InvalidInputException;
 use Webkul\BagistoApi\Exception\ResourceNotFoundException;
+use Webkul\BagistoApi\State\Concerns\ValidatesAllowedCountry;
 use Webkul\Customer\Models\Customer;
 use Webkul\Customer\Models\CustomerAddress;
+use Webkul\Customer\Models\CustomerProxy;
 use Webkul\Customer\Repositories\CustomerAddressRepository;
 
 class AdminCustomerAddressProcessor implements ProcessorInterface
 {
+    use ValidatesAllowedCountry;
+
     /**
      * Create a new processor instance.
      */
@@ -125,7 +129,7 @@ class AdminCustomerAddressProcessor implements ProcessorInterface
             'last_name' => ['required', 'string'],
             'address' => ['required', 'string'],
             'city' => ['required', 'string'],
-            'country' => ['required', 'string'],
+            'country' => ['required', 'string', ...$this->allowedCountryRules($this->customerChannelCode($customerId))],
             'postcode' => ['required', 'string'],
             'phone' => ['required', 'string'],
         ];
@@ -176,6 +180,8 @@ class AdminCustomerAddressProcessor implements ProcessorInterface
             throw new ResourceNotFoundException(__('bagistoapi::app.admin.customer.address.not-found'));
         }
         $this->assertOwnedAddress($customerId, $address);
+
+        $this->assertAllowedCountry($input['country'] ?? null, $this->customerChannelCode((int) $address->customer_id));
 
         Event::dispatch('customer.addresses.update.before', $id);
 
@@ -369,5 +375,13 @@ class AdminCustomerAddressProcessor implements ProcessorInterface
         ) {
             throw new AuthorizationException(__('bagistoapi::app.admin.customer.no-permission'));
         }
+    }
+
+    /**
+     * Return the channel of the customer the address belongs to, whose address settings apply.
+     */
+    protected function customerChannelCode(int $customerId): ?string
+    {
+        return CustomerProxy::modelClass()::find($customerId)?->channel?->code;
     }
 }

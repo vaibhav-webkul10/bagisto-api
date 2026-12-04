@@ -8,10 +8,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Webkul\BagistoApi\Admin\Models\AdminCart;
 use Webkul\BagistoApi\Exception\InvalidInputException;
+use Webkul\BagistoApi\State\Concerns\ValidatesAllowedCountry;
 use Webkul\Checkout\Facades\Cart;
 
 class AdminCartSaveAddressProcessor implements ProcessorInterface
 {
+    use ValidatesAllowedCountry;
+
     /**
      * Process.
      */
@@ -39,7 +42,7 @@ class AdminCartSaveAddressProcessor implements ProcessorInterface
             $params['shipping'] = $this->normaliseAddress($params['shipping']);
         }
 
-        $this->validateAddresses($params);
+        $this->validateAddresses($params, $cart->customer?->channel?->code);
 
         Cart::setCart($cart);
 
@@ -98,12 +101,12 @@ class AdminCartSaveAddressProcessor implements ProcessorInterface
      * Enforce the same required address fields as the admin CartAddressRequest:
      * first_name, last_name, email, address (array), city, country, state,.
      */
-    protected function validateAddresses(array $params): void
+    protected function validateAddresses(array $params, ?string $channelCode = null): void
     {
-        $rules = $this->addressRules('billing');
+        $rules = $this->addressRules('billing', $channelCode);
 
         if (! ($params['billing']['use_for_shipping'] ?? false)) {
-            $rules += $this->addressRules('shipping');
+            $rules += $this->addressRules('shipping', $channelCode);
         }
 
         $validator = Validator::make($params, $rules);
@@ -125,7 +128,7 @@ class AdminCartSaveAddressProcessor implements ProcessorInterface
      *
      * @return array<string, array<int, string>>
      */
-    protected function addressRules(string $type): array
+    protected function addressRules(string $type, ?string $channelCode = null): array
     {
         return [
             "{$type}.first_name" => ['required'],
@@ -133,7 +136,7 @@ class AdminCartSaveAddressProcessor implements ProcessorInterface
             "{$type}.email" => ['required'],
             "{$type}.address" => ['required', 'array', 'min:1'],
             "{$type}.city" => ['required'],
-            "{$type}.country" => ['required'],
+            "{$type}.country" => ['required', ...$this->allowedCountryRules($channelCode)],
             "{$type}.state" => ['required'],
             "{$type}.postcode" => ['required'],
             "{$type}.phone" => ['required'],

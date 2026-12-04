@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Webkul\BagistoApi\Models\EuWithdrawalStatus;
 use Webkul\BagistoApi\Models\GdprStatus;
 use Webkul\BagistoApi\Models\StoreConfig;
+use Webkul\Customer\AddressSettings;
 use Webkul\Product\Helpers\Toolbar;
 
 class StoreConfigProvider implements ProviderInterface
@@ -162,6 +163,9 @@ class StoreConfigProvider implements ProviderInterface
         $config->address_state_required = self::flag('customer.address.requirements.state');
         $config->address_postcode_required = self::flag('customer.address.requirements.postcode');
         $config->address_street_lines = max(1, self::integer('customer.address.information.street_lines') ?? 1);
+        $config->address_allowed_countries = class_exists(AddressSettings::class)
+            ? app(AddressSettings::class)->allowedCountryCodes()
+            : [];
 
         $config->social_login_providers = array_values(array_filter(
             self::SOCIAL_LOGIN_PROVIDERS,

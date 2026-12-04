@@ -590,6 +590,18 @@ class StoreConfig
     public ?int $address_street_lines = null;
 
     /**
+     * The country codes an address is limited to, empty when every country is allowed.
+     */
+    #[ApiProperty(
+        writable: false,
+        schema: [
+            'type' => 'array',
+            'items' => ['type' => 'string'],
+        ],
+    )]
+    public ?array $address_allowed_countries = null;
+
+    /**
      * The address tax is calculated on: shipping address, billing address or shipping origin.
      */
     public ?string $tax_calculation_based_on = null;

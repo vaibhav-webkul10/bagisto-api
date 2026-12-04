@@ -21,6 +21,7 @@ use Webkul\BagistoApi\Models\CheckoutOrder;
 use Webkul\BagistoApi\Models\CheckoutPaymentMethod;
 use Webkul\BagistoApi\Models\CheckoutShippingMethod;
 use Webkul\BagistoApi\State\Concerns\ResolvesCartToken;
+use Webkul\BagistoApi\State\Concerns\ValidatesAllowedCountry;
 use Webkul\BagistoApi\State\Concerns\ValidatesCheckoutCart;
 use Webkul\CartRule\Exceptions\CouponUsageLimitExceededException;
 use Webkul\Checkout\Facades\Cart;
@@ -36,6 +37,7 @@ use Webkul\Shipping\Facades\Shipping;
 class CheckoutProcessor implements ProcessorInterface
 {
     use ResolvesCartToken;
+    use ValidatesAllowedCountry;
     use ValidatesCheckoutCart;
 
     /**
@@ -232,7 +234,7 @@ class CheckoutProcessor implements ProcessorInterface
                 "{$type}.email" => ['required'],
                 "{$type}.address" => ['required', 'array', 'min:1'],
                 "{$type}.city" => ['required'],
-                "{$type}.country" => core()->isCountryRequired() ? ['required'] : ['nullable'],
+                "{$type}.country" => [core()->isCountryRequired() ? 'required' : 'nullable', ...$this->allowedCountryRules()],
                 "{$type}.state" => core()->isStateRequired() ? ['required'] : ['nullable'],
                 "{$type}.postcode" => core()->isPostCodeRequired() ? ['required', new PostCode] : [new PostCode],
                 "{$type}.phone" => ['required', new PhoneNumber],

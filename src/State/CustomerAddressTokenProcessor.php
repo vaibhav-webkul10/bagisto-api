@@ -14,12 +14,15 @@ use Webkul\BagistoApi\Exception\AuthenticationException;
 use Webkul\BagistoApi\Exception\AuthorizationException;
 use Webkul\BagistoApi\Exception\InvalidInputException;
 use Webkul\BagistoApi\Facades\TokenHeaderFacade;
+use Webkul\BagistoApi\State\Concerns\ValidatesAllowedCountry;
 use Webkul\BagistoApi\Support\CurrentCustomer;
 use Webkul\Customer\Models\Customer;
 use Webkul\Customer\Models\CustomerAddress as AddressModel;
 
 class CustomerAddressTokenProcessor implements ProcessorInterface
 {
+    use ValidatesAllowedCountry;
+
     /**
      * Route the token address mutation to add, update or delete.
      */
@@ -117,6 +120,8 @@ class CustomerAddressTokenProcessor implements ProcessorInterface
 
         $this->assertRequiredFields($data);
 
+        $this->assertAllowedCountry($data->country);
+
         $this->mapInputToAddress($address, $data);
 
         if ($data->defaultAddress) {
@@ -169,6 +174,8 @@ class CustomerAddressTokenProcessor implements ProcessorInterface
         ) {
             throw new AuthorizationException(__('bagistoapi::app.graphql.address.address-not-found'));
         }
+
+        $this->assertAllowedCountry($data->country);
 
         Event::dispatch('customer.addresses.update.before', $data->addressId);
 

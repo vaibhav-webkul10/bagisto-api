@@ -167,6 +167,8 @@ trait HandlesCartCouponsAndExtras
             throw new InvalidInputException(__('bagistoapi::app.graphql.cart.address-data-required'));
         }
 
+        $this->assertAllowedCountry($data->country);
+
         CartFacade::setCart($cart);
 
         try {
@@ -188,7 +190,13 @@ trait HandlesCartCouponsAndExtras
 
             CartFacade::collectTotals();
 
-            return (array) CartData::fromModel(CartFacade::getCart());
+            $cart = CartFacade::getCart();
+
+            $cart->setRelation('billing_address', $address);
+
+            $cart->setRelation('shipping_address', $address);
+
+            return (array) CartData::fromModel($cart);
         } catch (\Exception $exception) {
             throw new OperationFailedException($exception->getMessage(), 0, $exception);
         }

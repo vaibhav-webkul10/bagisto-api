@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Compatibility with Bagisto v2.5.1 and v2.5.2
+
+- Image search uploads go to core's dated search image folder, so the daily prune of Bagisto v2.5.1 no longer deletes them at once.
+- On Bagisto v2.5.2, shop, checkout, shipping estimate and admin address writes refuse a country the channel does not allow.
+- On Bagisto v2.5.2, an admin can ship a product that does not manage its stock.
+- Added Swahili (`sw`), which Bagisto v2.5.1 added as a locale.
+- On Bagisto v2.5.2, an admin shipment takes only an inventory source of the order's channel.
+- `storeConfig` returns `addressAllowedCountries`, empty when every country is allowed.
+- A shipping estimate response keeps the estimated address.
+- Updating exchange rates through the API is recorded by the System Health check of Bagisto v2.5.2.
+- The admin attribute family returns each group's admin name.
+
 ### Added
 - `createCustomerReturn` (GraphQL) and a JSON `POST /api/shop/returns` accept `images`, a list of base64 data URIs, as evidence for the return. The file types allowed in the return settings apply.
 - `customerImageUrl` on `ProductReview` (GraphQL `productReviews`): the reviewer's profile image URL, or `null` for a guest review or a customer without an image.

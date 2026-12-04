@@ -17,6 +17,7 @@ use Webkul\BagistoApi\State\Concerns\HandlesBookingCartItems;
 use Webkul\BagistoApi\State\Concerns\HandlesCartCouponsAndExtras;
 use Webkul\BagistoApi\State\Concerns\HandlesCartItems;
 use Webkul\BagistoApi\State\Concerns\HandlesCartLifecycle;
+use Webkul\BagistoApi\State\Concerns\ValidatesAllowedCountry;
 use Webkul\BagistoApi\Support\CartOptionFileStaging;
 use Webkul\BookingProduct\Helpers\Booking;
 use Webkul\Checkout\Models\Cart as CartModel;
@@ -31,6 +32,7 @@ class CartTokenProcessor implements ProcessorInterface
     use HandlesCartCouponsAndExtras;
     use HandlesCartItems;
     use HandlesCartLifecycle;
+    use ValidatesAllowedCountry;
 
     /**
      * Create a new instance.

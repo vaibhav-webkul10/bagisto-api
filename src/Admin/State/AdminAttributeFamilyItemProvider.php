@@ -50,7 +50,7 @@ class AdminAttributeFamilyItemProvider extends AbstractAdminItemProvider
             return [
                 'id' => (int) $group->id,
                 'code' => $group->code,
-                'name' => $group->name,
+                'name' => $group->admin_name ?? $group->name,
                 'column' => (int) $group->column,
                 'position' => (int) $group->position,
                 'attributes' => $attributes,

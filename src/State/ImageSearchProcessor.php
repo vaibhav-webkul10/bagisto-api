@@ -106,7 +106,7 @@ class ImageSearchProcessor implements ProcessorInterface
      */
     private function storeImage(UploadedFile $image): string
     {
-        $path = $image->store('product-search');
+        $path = $image->store($this->searchImageDirectory());
 
         $this->searchRepository->sanitizeSVG($path, $image->getMimeType());
 
@@ -167,5 +167,15 @@ class ImageSearchProcessor implements ProcessorInterface
             'image/webp' => 'webp',
             default => 'png',
         };
+    }
+
+    /**
+     * Return today's search image folder, which core prunes by date from Bagisto 2.5.1.
+     */
+    private function searchImageDirectory(): string
+    {
+        return defined(SearchRepository::class.'::SEARCH_IMAGES_DIRECTORY')
+            ? SearchRepository::SEARCH_IMAGES_DIRECTORY.'/'.now()->toDateString()
+            : 'product-search';
     }
 }

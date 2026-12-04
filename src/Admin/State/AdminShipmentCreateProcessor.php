@@ -4,6 +4,7 @@ namespace Webkul\BagistoApi\Admin\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use Webkul\Admin\Http\Controllers\Sales\ShipmentController;
 use Webkul\BagistoApi\Admin\Models\AdminShipment;
 use Webkul\BagistoApi\Admin\State\Concerns\BuildsAdminShipment;
 use Webkul\BagistoApi\Admin\State\Concerns\TranslatesActionPayload;
@@ -41,6 +42,8 @@ class AdminShipmentCreateProcessor implements ProcessorInterface
         ) {
             throw new InvalidInputException(__('bagistoapi::app.admin.order.actions.shipment.source-required'), 422);
         }
+
+        $this->assertSourceServesChannel($order, $source);
 
         $items = $this->extractItems($data, $context);
         $nested = $this->nestedShipmentItemsMap($items, $source);
@@ -210,7 +213,7 @@ class AdminShipmentCreateProcessor implements ProcessorInterface
 
             if (
                 $child->qty_to_ship < $finalQty
-                || $availableQty < $finalQty
+                || (! $this->isStockUnmanaged($child->product) && $availableQty < $finalQty)
             ) {
                 throw new InvalidInputException(__('bagistoapi::app.admin.order.actions.shipment.inventory-insufficient', [
                     'sku' => $child->sku ?? $item->sku,
@@ -229,7 +232,10 @@ class AdminShipmentCreateProcessor implements ProcessorInterface
         }
 
         try {
-            if (! $item->getTypeInstance()->isStockable()) {
+            if (
+                ! $item->getTypeInstance()->isStockable()
+                || $this->isStockUnmanaged($item->product)
+            ) {
                 return;
             }
 
@@ -245,6 +251,29 @@ class AdminShipmentCreateProcessor implements ProcessorInterface
         } catch (InvalidInputException $exception) {
             throw $exception;
         } catch (\Throwable) {
+        }
+    }
+
+    /**
+     * Whether the product ships without a stock check, which core allows from Bagisto 2.5.2.
+     */
+    protected function isStockUnmanaged(?object $product): bool
+    {
+        return method_exists(ShipmentController::class, 'hasStockToShip')
+            && $product
+            && ! $product->manage_stock;
+    }
+
+    /**
+     * Refuse a source the order's channel does not use, as core does from Bagisto 2.5.2.
+     */
+    protected function assertSourceServesChannel(Order $order, int $sourceId): void
+    {
+        if (
+            method_exists(ShipmentController::class, 'hasStockToShip')
+            && ! $order->channel?->inventory_sources->contains('id', $sourceId)
+        ) {
+            throw new InvalidInputException(__('validation.in', ['attribute' => 'source']), 422);
         }
     }
 }
